@@ -35,11 +35,17 @@ Here's my config for an example:
 }
 ```
 
-Even if you're not going to do the MONTH thing, put something in there, you can turn the feature off, I promise. More on that later when we get to the how to launch the container stuff.
+Even if you're not going to do the MONTH thing, put something in there, you can turn the feature off, I promise. More on that later when we get to the how to launch the container stuff. (As of 1.2.0, a missing MONTHS or HOLIDAYS section is fine too.)
+
+Any entry can also be a `;`-separated list of files, and Plex picks one at random each time - that's how the Christmas entries in the sample `prerolls.json` work.
+
+As of 1.2.0, the config file is re-read on every check, so edits take effect without restarting the container. If you save a typo, it keeps using the last good copy and logs a warning until you fix it.
 
 ## Using directories full of videos instead of single videos
 
-Want to use directories full of files for some extra variety, without having to enumerate all the vids you want to use? Ok, specify directory names in the prerolls.json file. For daily use, make directories for each day under the DAILYPATH directory.
+Want to use directories full of files for some extra variety, without having to enumerate all the vids you want to use? Ok, specify directory names in the prerolls.json file. For daily use, make directories for each day under the DAILYPATH directory (`monday`, `tuesday`, ...), or drop a single `monday.mp4` etc. in DAILYPATH itself. Every `.mp4` file (any case) in the directory is used. An empty or missing directory leaves the current Plex setting alone and logs a warning, rather than blanking your preroll.
+
+Note that rollerblades looks at those directories from inside its own container, but hands the paths to Plex, so mount your prerolls at the same path in both containers.
 
 ## Launching the Container
 
@@ -62,8 +68,6 @@ Personally, I prefer to run using `docker-compose`. I run my instance as part of
 
 ```yaml
 ---
-version: '3'
-
 services:
   rollerblades:
     image: ghcr.io/jcostom/rollerblades:latest
@@ -85,4 +89,10 @@ You'll note in both of these examples, I'm leveraging many of the defaults - htt
 1. If you'd like to deactivate the MONTHS feature, set the environment variable USE_MONTHS to 0.
 2. If you wish to connect to your Plex using http instead of https, set SCHEME to 'http' (default is https).
 3. If your Plex isn't running on tcp/32400, set PORT to whatever port you can find it on.
-4. If things are going bananas and you want more info in the logs set DEBUG to 1.
+4. If things are going bananas and you want more info in the logs set DEBUG to 1. Your token is sent as a header, so it won't show up in the logs.
+5. To check more or less often than hourly, set INTERVAL (in seconds, default 3600). Whatever the interval, rollerblades also checks just after midnight, so a holiday preroll starts right at the start of the day.
+6. If your config file lives somewhere other than `/config/prerolls.json`, set PREROLLS to its path inside the container.
+
+## Health check
+
+The image has a Docker HEALTHCHECK: the container shows as `unhealthy` if the main loop hasn't checked in for INTERVAL plus 5 minutes. If Plex is unreachable or rejects the token, rollerblades logs a warning and tries again on the next check instead of exiting.

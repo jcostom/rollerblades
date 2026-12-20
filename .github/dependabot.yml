@@ -14,3 +14,9 @@ updates:
     schedule: {interval: weekly}
     reviewers: [jcostom]
     assignees: [jcostom]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly}
+    reviewers: [jcostom]
+    assignees: [jcostom]

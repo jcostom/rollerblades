@@ -1,20 +1,15 @@
-FROM python:3.15.2-slim-bookworm AS builder
+FROM python:3.15.3-slim-trixie
 
-ARG TZ=America/New_York
-RUN apt update && apt -yq install gcc make
-RUN pip install requests
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 
-FROM python:3.15.2-slim-bookworm
-
-ARG TZ=America/New_York
-ARG PYVER=3.15
-
-COPY --from=builder /usr/local/lib/python$PYVER/site-packages/ /usr/local/lib/python$PYVER/site-packages/
+COPY --chmod=755 ./rollerblades.py /app/rollerblades.py
 
 VOLUME "/config"
 
-RUN mkdir /app
-COPY ./rollerblades.py /app
-RUN chmod 755 /app/rollerblades.py
+# Healthy while the main loop keeps touching its heartbeat file
+# (allowed age: INTERVAL + 5 minutes).
+HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --retries=3 \
+    CMD [ "python3", "/app/rollerblades.py", "--healthcheck" ]
 
 ENTRYPOINT [ "python3", "-u", "/app/rollerblades.py" ]
